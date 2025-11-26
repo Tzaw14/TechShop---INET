@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TechShop - Catálogo</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <!-- Navegación -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">
+                <span class="nav-icon">🛒</span>
+                <span class="nav-title">TechShop</span>
+            </div>
+            
+            <div class="nav-menu">
+                <a href="catalog.html" class="nav-btn active">📦 Catálogo</a>
+                <a href="orders.html" class="nav-btn">💳 Mis Pedidos</a>
+                <a href="cart.html" class="nav-btn nav-btn-cart">
+                    🛒 Carrito
+                    <span id="cartBadge" class="cart-badge hidden">0</span>
+                </a>
+                
+                <div class="nav-user">
+                    <span class="user-icon">👤</span>
+                    <span id="userName" class="user-name"></span>
+                    <button class="btn-logout" onclick="handleLogout()">Cerrar sesión</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Contenido -->
+    <div class="view-container">
+        <div class="content-wrapper">
+            <div class="view-header">
+                <h2>Catálogo de Productos</h2>
+                <div class="search-box">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" id="searchInput" placeholder="Buscar productos..." onkeyup="filterProducts()">
+                </div>
+            </div>
+            
+            <div id="productGrid" class="product-grid">
+                <!-- Los productos se cargan dinámicamente -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:3000/api';
+        let allProducts = [];
+        let cart = [];
+
+        // Verificar sesión
+        window.onload = async function() {
+            const currentUser = localStorage.getItem('currentUser');
+            if (!currentUser) {
+                window.location.href = 'index.html';
+                return;
+            }
+
+            const user = JSON.parse(currentUser);
+            document.getElementById('userName').textContent = user.nombre;
+
+            // Cargar carrito y productos
+            loadCart();
+            await loadCatalog();
+        };
+
+        function handleLogout() {
+            if (confirm('¿Seguro que quieres cerrar sesión?')) {
+                localStorage.removeItem('currentUser');
+                window.location.href = 'index.html';
+            }
+        }
+
+        async function loadCatalog() {
+            try {
+                const response = await fetch(`${API_URL}/productos`);
+                const productos = await response.json();
+                allProducts = productos;
+                renderProducts(productos);
+            } catch (error) {
+                console.error('Error:', error);
+                alert('❌ Error al cargar el catálogo');
+            }
+        }
+
+        function renderProducts(productos) {
+            const productGrid = document.getElementById('productGrid');
+            
+            if (productos.length === 0) {
+                productGrid.innerHTML = `
+                    <div style="grid-column: 1/-1; text-align: center; padding: 60px;">
+                        <div style="font-size: 60px; margin-bottom: 20px;">🔍</div>
+                        <p style="font-size: 20px;">No se encontraron productos</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            productGrid.innerHTML = productos.map(product => `
+                <div class="product-card">
+                    <div class="product-image">${product.imagen}</div>
+                    <div class="product-info">
+                        <div class="product-name">${product.nombre}</div>
+                        <div class="product-category">${product.categoria}</div>
+                        <div class="product-price">$${Number(product.precio).toLocaleString('es-AR')}</div>
+                        <div class="product-stock">Stock: ${product.stock} unidades</div>
+                        <button class="btn-add-cart" onclick="addToCart(${product.id})">
+                            Agregar al carrito
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function filterProducts() {
+            const searchTerm = document.getElementById('searchInput').value.trim();
+            
+            if (searchTerm === '') {
+                renderProducts(allProducts);
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_URL}/productos/buscar?q=${encodeURIComponent(searchTerm)}`);
+                const productos = await response.json();
+                renderProducts(productos);
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+
+        async function addToCart(productId) {
+            const product = allProducts.find(p => p.id === productId);
+            if (!product) return;
+
+            const existingItem = cart.find(item => item.id === productId);
+            
+            if (existingItem) {
+                if (existingItem.quantity >= product.stock) {
+                    alert('❌ No hay más stock disponible');
+                    return;
+                }
+                existingItem.quantity++;
+            } else {
+                cart.push({
+                    id: product.id,
+                    name: product.nombre,
+                    price: Number(product.precio),
+                    category: product.categoria,
+                    image: product.imagen,
+                    quantity: 1,
+                    stock: product.stock
+                });
+            }
+            
+            saveCart();
+            showNotification('✅ Producto agregado al carrito');
+        }
+
+        function loadCart() {
+            const savedCart = localStorage.getItem('cart');
+            if (savedCart) {
+                cart = JSON.parse(savedCart);
+                updateCartBadge();
+            }
+        }
+
+        function saveCart() {
+            localStorage.setItem('cart', JSON.stringify(cart));
+            updateCartBadge();
+        }
+
+        function updateCartBadge() {
+            const badge = document.getElementById('cartBadge');
+            const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+            
+            if (totalItems > 0) {
+                badge.textContent = totalItems;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        function showNotification(message) {
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed; top: 100px; right: 20px;
+                background: #1f2937; color: white;
+                padding: 16px 24px; border-radius: 12px;
+                box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+                z-index: 10000; font-weight: 500;
+            `;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => notification.remove(), 3000);
+        }
+    </script>
+</body>
+</html>

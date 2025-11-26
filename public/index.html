@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TechShop - Tienda Online</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <!-- Pantalla de Login -->
+    <div id="loginScreen" class="auth-screen">
+        <div class="auth-container">
+            <div class="auth-header">
+                <h1>TechShop</h1>
+                <p>Bienvenido a tu tienda online</p>
+            </div>
+            
+            <div class="auth-form">
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="loginEmail" placeholder="tu@email.com">
+                </div>
+                
+                <div class="form-group">
+                    <label>Contraseña</label>
+                    <input type="password" id="loginPassword" placeholder="••••••••">
+                </div>
+                
+                <button class="btn btn-primary" onclick="handleLogin()">Iniciar Sesión</button>
+            </div>
+            
+            <div class="auth-footer">
+                <p>¿No tienes cuenta? <a href="#" onclick="showRegister()">Regístrate aquí</a></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pantalla de Registro -->
+    <div id="registerScreen" class="auth-screen hidden">
+        <div class="auth-container">
+            <div class="auth-header register-header">
+                <div class="logo-circle">👤</div>
+                <h1>Crear Cuenta</h1>
+                <p>Únete a TechShop hoy</p>
+            </div>
+            
+            <div class="auth-form">
+                <div class="form-group">
+                    <label>Nombre completo</label>
+                    <input type="text" id="registerName" placeholder="Juan Pérez">
+                </div>
+                
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="registerEmail" placeholder="tu@email.com">
+                </div>
+                
+                <div class="form-group">
+                    <label>Contraseña</label>
+                    <input type="password" id="registerPassword" placeholder="Mínimo 6 caracteres">
+                </div>
+                
+                <div class="form-group">
+                    <label>Confirmar contraseña</label>
+                    <input type="password" id="registerConfirmPassword" placeholder="Repite tu contraseña">
+                </div>
+                
+                <button class="btn btn-register" onclick="handleRegister()">Crear Cuenta</button>
+            </div>
+            
+            <div class="auth-footer">
+                <p>¿Ya tienes cuenta? <a href="#" onclick="showLogin()">Inicia sesión</a></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Aplicación Principal -->
+    <div id="mainApp" class="hidden">
+        <!-- Navegación -->
+        <nav class="navbar">
+            <div class="nav-container">
+                <div class="nav-brand">
+                    <span class="nav-title">TechShop</span>
+                </div>
+                
+                <div class="nav-menu">
+                    <button class="nav-btn" id="btnCatalog" onclick="showView('catalog')">
+                        Catálogo
+                    </button>
+                    <button class="nav-btn" id="btnOrders" onclick="showView('orders')">
+                        Mis Pedidos
+                    </button>
+                    <button class="nav-btn nav-btn-cart" onclick="showView('cart')">
+                        Carrito
+                        <span id="cartBadge" class="cart-badge hidden">0</span>
+                    </button>
+                    
+                    <div class="nav-user">
+                        <span id="userName" class="user-name"></span>
+                        <button class="btn-logout" onclick="handleLogout()" title="Cerrar sesión">
+                            Cerrar sesion
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Vista de Catálogo -->
+        <div id="catalogView" class="view-container">
+            <div class="content-wrapper">
+                <div class="view-header">
+                    <h2>Catálogo de Productos</h2>
+                    <div class="search-box">
+                        <input type="text" id="searchInput" placeholder="Buscar productos..." onkeyup="filterProducts()">
+                    </div>
+                </div>
+                
+                <div id="productGrid" class="product-grid">
+                    <!-- Los productos se cargan dinámicamente -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Vista de Carrito -->
+        <div id="cartView" class="view-container hidden">
+            <div class="content-wrapper">
+                <h2>Mi Carrito</h2>
+                
+                <div id="emptyCart" class="empty-state">
+                    <div class="empty-icon">🛒</div>
+                    <p>Tu carrito está vacío</p>
+                    <button class="btn btn-primary" onclick="showView('catalog')">Ir al catálogo</button>
+                </div>
+                
+                <div id="cartContent" class="cart-content hidden">
+                    <div class="cart-items" id="cartItems">
+                        <!-- Los items del carrito se cargan dinámicamente -->
+                    </div>
+                    
+                    <div class="cart-summary">
+                        <h3>Resumen de compra</h3>
+                        <div class="summary-row">
+                            <span>Subtotal</span>
+                            <span id="subtotal">$0</span>
+                        </div>
+                        <div class="summary-row">
+                            <span>Envío</span>
+                            <span class="free-shipping">GRATIS</span>
+                        </div>
+                        <div class="summary-total">
+                            <span>Total</span>
+                            <span id="total">$0</span>
+                        </div>
+                        <button class="btn btn-checkout" onclick="handleCheckout()">
+                            Finalizar Compra
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Vista de Pedidos -->
+        <div id="ordersView" class="view-container hidden">
+            <div class="content-wrapper">
+                <h2>Mis Pedidos</h2>
+                
+                <div id="emptyOrders" class="empty-state">
+                    <p>Aún no tienes pedidos</p>
+                    <button class="btn btn-primary" onclick="showView('catalog')">Comenzar a comprar</button>
+                </div>
+                
+                <div id="ordersContent" class="orders-content hidden">
+                    <!-- Los pedidos se cargan dinámicamente -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/products.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/cart.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>

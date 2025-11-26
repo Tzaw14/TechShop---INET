@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TechShop - Mi Carrito</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <!-- Navegación -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">
+                <span class="nav-icon">🛒</span>
+                <span class="nav-title">TechShop</span>
+            </div>
+            
+            <div class="nav-menu">
+                <a href="catalog.html" class="nav-btn">📦 Catálogo</a>
+                <a href="orders.html" class="nav-btn">💳 Mis Pedidos</a>
+                <a href="cart.html" class="nav-btn nav-btn-cart active">
+                    🛒 Carrito
+                    <span id="cartBadge" class="cart-badge hidden">0</span>
+                </a>
+                
+                <div class="nav-user">
+                    <span class="user-icon">👤</span>
+                    <span id="userName" class="user-name"></span>
+                    <button class="btn-logout" onclick="handleLogout()">Cerrar sesión</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Contenido -->
+    <div class="view-container">
+        <div class="content-wrapper">
+            <h2>🛒 Mi Carrito</h2>
+            
+            <div id="emptyCart" class="empty-state">
+                <div class="empty-icon">🛒</div>
+                <p>Tu carrito está vacío</p>
+                <a href="catalog.html" class="btn btn-primary">Ir al catálogo</a>
+            </div>
+            
+            <div id="cartContent" class="cart-content hidden">
+                <div class="cart-items" id="cartItems"></div>
+                
+                <div class="cart-summary">
+                    <h3>Resumen de compra</h3>
+                    <div class="summary-row">
+                        <span>Subtotal</span>
+                        <span id="subtotal">$0</span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Envío</span>
+                        <span class="free-shipping">GRATIS</span>
+                    </div>
+                    <div class="summary-total">
+                        <span>Total</span>
+                        <span id="total">$0</span>
+                    </div>
+                    <button class="btn btn-checkout" onclick="handleCheckout()">
+                        💳 Finalizar Compra
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:3000/api';
+        let cart = [];
+
+        window.onload = function() {
+            const currentUser = localStorage.getItem('currentUser');
+            if (!currentUser) {
+                window.location.href = 'index.html';
+                return;
+            }
+
+            const user = JSON.parse(currentUser);
+            document.getElementById('userName').textContent = user.nombre;
+
+            loadCart();
+            renderCart();
+        };
+
+        function handleLogout() {
+            if (confirm('¿Seguro que quieres cerrar sesión?')) {
+                localStorage.removeItem('currentUser');
+                window.location.href = 'index.html';
+            }
+        }
+
+        function loadCart() {
+            const savedCart = localStorage.getItem('cart');
+            if (savedCart) {
+                cart = JSON.parse(savedCart);
+                updateCartBadge();
+            }
+        }
+
+        function saveCart() {
+            localStorage.setItem('cart', JSON.stringify(cart));
+            updateCartBadge();
+        }
+
+        function renderCart() {
+            const emptyCart = document.getElementById('emptyCart');
+            const cartContent = document.getElementById('cartContent');
+            const cartItems = document.getElementById('cartItems');
+            
+            if (cart.length === 0) {
+                emptyCart.classList.remove('hidden');
+                cartContent.classList.add('hidden');
+                return;
+            }
+            
+            emptyCart.classList.add('hidden');
+            cartContent.classList.remove('hidden');
+            
+            cartItems.innerHTML = cart.map(item => `
+                <div class="cart-item">
+                    <div class="cart-item-image">${item.image}</div>
+                    <div class="cart-item-info">
+                        <div class="cart-item-name">${item.name}</div>
+                        <div class="cart-item-category">${item.category}</div>
+                        <div class="cart-item-price">$${item.price.toLocaleString('es-AR')}</div>
+                    </div>
+                    <div class="cart-item-controls">
+                        <button class="btn-quantity" onclick="updateQuantity(${item.id}, -1)">−</button>
+                        <span class="item-quantity">${item.quantity}</span>
+                        <button class="btn-quantity" onclick="updateQuantity(${item.id}, 1)">+</button>
+                    </div>
+                    <div class="cart-item-total">
+                        <div class="item-total-price">$${(item.price * item.quantity).toLocaleString('es-AR')}</div>
+                        <button class="btn-remove" onclick="removeFromCart(${item.id})">🗑️</button>
+                    </div>
+                </div>
+            `).join('');
+            
+            const total = calculateTotal();
+            document.getElementById('subtotal').textContent = '$' + total.toLocaleString('es-AR');
+            document.getElementById('total').textContent = '$' + total.toLocaleString('es-AR');
+        }
+
+        async function updateQuantity(productId, change) {
+            const item = cart.find(i => i.id === productId);
+            if (!item) return;
+
+            // Verificar stock desde el API
+            try {
+                const response = await fetch(`${API_URL}/productos/${productId}`);
+                const product = await response.json();
+                
+                const newQuantity = item.quantity + change;
+                
+                if (newQuantity > product.stock) {
+                    alert('❌ No hay suficiente stock');
+                    return;
+                }
+                
+                if (newQuantity <= 0) {
+                    removeFromCart(productId);
+                    return;
+                }
+                
+                item.quantity = newQuantity;
+                saveCart();
+                renderCart();
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+
+        function removeFromCart(productId) {
+            cart = cart.filter(item => item.id !== productId);
+            saveCart();
+            renderCart();
+        }
+
+        function calculateTotal() {
+            return cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+        }
+
+        function updateCartBadge() {
+            const badge = document.getElementById('cartBadge');
+            const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+            
+            if (totalItems > 0) {
+                badge.textContent = totalItems;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        async function handleCheckout() {
+            if (cart.length === 0) {
+                alert('❌ El carrito está vacío');
+                return;
+            }
+            
+            const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+            
+            const orderData = {
+                usuario_id: currentUser.id,
+                items: cart.map(item => ({
+                    id: item.id,
+                    quantity: item.quantity,
+                    price: item.price
+                })),
+                total: calculateTotal()
+            };
+            
+            try {
+                const response = await fetch(`${API_URL}/pedidos`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(orderData)
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    alert(`✅ ¡Compra realizada con éxito!\n\nNúmero de pedido: #${data.pedido_id}`);
+                    cart = [];
+                    localStorage.removeItem('cart');
+                    window.location.href = 'orders.html';
+                } else {
+                    alert('❌ ' + data.error);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('❌ Error al procesar la compra');
+            }
+        }
+    </script>
+</body>
+</html>
